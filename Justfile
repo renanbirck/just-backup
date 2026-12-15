@@ -33,17 +33,19 @@ init: safety-checks
     @{{ error("Me tire desse arquivo!") }}
 
 do-backup: safety-checks
-    @echo {{restic}} -r {{backup_storage}} backup {{backup_home}} --exclude="{{exclusions}}"
-
-contents backup_id='latest': safety-checks
-    @{{restic}} -r {{backup_storage}} ls {{backup_id}}
+    @{{restic_command}} backup {{backup_home}} --exclude="{{exclusions}}"
 
 list-backups: safety-checks
-    @{{restic}} -r {{backup_storage}} snapshots
+    @{{restic_command}} -r {{backup_storage}} snapshots
+
+
+contents backup_id='latest': safety-checks
+    @{{restic_command}} -r {{backup_storage}} ls {{backup_id}}
+
 
 mount where='temp': safety-checks
     @{{ assert(path_exists(where) == "true", "O diretório onde montar o backup não existe! Crie-o antes.") }}
 
     @echo 'Vou montar o backup no diretório {{where}}. Quando você terminar, aperte CTRL-C para desmontar.'
 
-    @{{restic}} -r {{backup_storage}} mount {{where}}
+    @{{restic_command}} -r {{backup_storage}} mount {{where}}
