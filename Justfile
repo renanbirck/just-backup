@@ -11,7 +11,6 @@ restic := require("restic")
 backup_storage := "/run/media/renan/BACKUP_FULL"
 backup_home := "/home/renan"
 exclusions := "/home/renan/.local/share/Steam"
-
 restic_command := restic + " -r " + backup_storage 
 
 default:
@@ -32,20 +31,20 @@ init: safety-checks
     @echo 'Como essa não é uma operação comum, ela está desativada no justfile.'
     @{{ error("Me tire desse arquivo!") }}
 
-do-backup: safety-checks
-    @{{restic_command}} backup {{backup_home}} --exclude="{{exclusions}}"
+[arg('dry_run', long='dry-run', value='true')]
+do-backup dry_run='false': safety-checks
+    @{{restic_command}} backup {{backup_home}} --exclude="{{exclusions}}"  \
+        {{ if dry_run == "true" { "--dry-run --verbose" } else { "" } }}
 
 list-backups: safety-checks
-    @{{restic_command}} -r {{backup_storage}} snapshots
-
+    @{{restic_command}} snapshots
 
 contents backup_id='latest': safety-checks
-    @{{restic_command}} -r {{backup_storage}} ls {{backup_id}}
-
+    @{{restic_command}} ls {{backup_id}}
 
 mount where='temp': safety-checks
     @{{ assert(path_exists(where) == "true", "O diretório onde montar o backup não existe! Crie-o antes.") }}
 
     @echo 'Vou montar o backup no diretório {{where}}. Quando você terminar, aperte CTRL-C para desmontar.'
 
-    @{{restic_command}} -r {{backup_storage}} mount {{where}}
+    @{{restic_command}} mount {{where}}
