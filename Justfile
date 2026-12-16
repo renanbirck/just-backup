@@ -3,6 +3,8 @@
 # just-backup: uma pequena automação com justfile para simplificar
 #              backups com o Restic.
 
+#
+# (c) 2026-2027 Renan Birck Pinheiro <renan.birck.pinheiro@gmail.com>
 
 # Edite isso para o local onde fica montado seu drive de backup. 
 # (ele precisa ser montado externamente, seja pelo terminal, seja pela sua interface)
@@ -13,7 +15,10 @@ backup_home := "/home/renan"
 exclusions := "/home/renan/.local/share/Steam"
 restic_command := restic + " -r " + backup_storage 
 
-default:
+default:  
+    # O padrão caso `just` seja rodado sem argumentos. 
+    # Não faz nenhuma ação, apenas mostra as variáveis.
+
     @echo "Você tem o restic em {{restic}}."
     @echo "Seu backup estará em {{backup_storage}}."
     @echo "Isso equivale ao comando {{restic_command}}"
@@ -27,24 +32,37 @@ safety-checks:
     
 [confirm('Inicializar um dispositivo novo? (Y/N)')]
 init: safety-checks
+    # Inicializar um dispositivo novo. Altere o Justfile para não dar erro.
     @echo 'Este comando irá inicializar um novo dispositivo para backup.'
     @echo 'Como essa não é uma operação comum, ela está desativada no justfile.'
     @{{ error("Me tire desse arquivo!") }}
 
+    @echo 'Será solicitada uma senha. NÃO ESQUEÇA DELA.'
+    @{{restic_command}} init --repo ${{backup_storage}}
+
 [arg('dry_run', long='dry-run', value='true')]
 do-backup dry_run='false': safety-checks
+    # Rodar um backup, se for especificado `--dry-run`, apenas simula o 
+    # que ocorreria.
     @{{restic_command}} backup {{backup_home}} --exclude="{{exclusions}}"  \
         {{ if dry_run == "true" { "--dry-run --verbose" } else { "" } }}
 
 list-backups: safety-checks
+    # Lista todo os backups.
     @{{restic_command}} snapshots
 
 contents backup_id='latest': safety-checks
+    # Lista o conteúdo do backup especificado.
     @{{restic_command}} ls {{backup_id}}
 
 mount where='temp': safety-checks
+    # Monta o backup no diretório informado.
     @{{ assert(path_exists(where) == "true", "O diretório onde montar o backup não existe! Crie-o antes.") }}
-
     @echo 'Vou montar o backup no diretório {{where}}. Quando você terminar, aperte CTRL-C para desmontar.'
-
     @{{restic_command}} mount {{where}}
+
+[arg('dry_run', long='dry-run', value='true')]
+restore backup_id='latest' dry_run='false': safety-checks 
+    # Restaura o backup com o ID informado, para o diretório `backup_home`.
+    @{{restic_command}} restore {{backup_id}} --target {{backup_home}}  \
+        {{ if dry_run == "true" { "--dry-run --verbose" } else { "" } }}
