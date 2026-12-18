@@ -9,7 +9,7 @@ No arquivo `justfile` edite as linhas:
 
 * `backup_storage`: o ponto de montagem onde está seu dispositivo de _backup_ (normalmente, nos Linux atuais, ele fica em `/run/media/[seu username]/[nome de volume]`).
 * `backup_home`: o diretório que você quer fazer _backup_(normalmente a sua `home`)
-* `exclusions`: qual diretório **não** fazer _backup_ (por enquanto só suporta um).
+* `exclusions`: qual diretório **não** fazer _backup_ (por enquanto só suporta um). Se houver um arquivo `.backup-exclusions.txt` no diretório que `backup_home`, será utilizado esse arquivo. Caso não haja um diretório para não fazer _backup_, apenas deixe essa variável em branco.
 
 ### Comandos
 Use `just [comando]`, onde `comando` pode ser:

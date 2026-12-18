@@ -12,8 +12,11 @@
 restic := require("restic")
 backup_storage := "/run/media/renan/BACKUP_FULL"
 backup_home := "/home/renan"
-exclusions := "/home/renan/.local/share/Steam"
+exclusion_path := "/home/renan/.local/share/Steam"
+exclusion_file := backup_home + "/" + ".backup-exclusions.txt"
 restic_command := restic + " -r " + backup_storage 
+does_exclusion_path_exists := path_exists(exclusion_path)
+does_exclusion_file_exists := path_exists(exclusion_file)
 
 default:  
     # O padrão caso `just` seja rodado sem argumentos. 
@@ -22,6 +25,10 @@ default:
     @echo "Você tem o restic em {{restic}}."
     @echo "Seu backup estará em {{backup_storage}}."
     @echo "Isso equivale ao comando {{restic_command}}"
+    @echo "O arquivo de exclusões ficaria em {{exclusion_file}}. Ele existe?"
+    @echo {{ if does_exclusion_file_exists == "true" { "sim" } else {" não"} }}
+    
+
     
 safety-checks:
     # Verificações de segurança para testar se o diretório existe.
@@ -44,8 +51,11 @@ init: safety-checks
 do-backup dry_run='false': safety-checks
     # Rodar um backup, se for especificado `--dry-run`, apenas simula o 
     # que ocorreria.
-    @{{restic_command}} backup {{backup_home}} --exclude="{{exclusions}}"  \
-        {{ if dry_run == "true" { "--dry-run --verbose" } else { "" } }}
+
+    @{{restic_command}} backup {{backup_home}} \
+        {{ if does_exclusion_path_exists == "true" { "--exclude=" + quote(exclusion_path) } else { "" } }} \
+        {{ if does_exclusion_file_exists == "true" { "--exclude-file=" + quote(exclusion_file) } else { "" } }} \
+        {{ if dry_run == "true" { "--dry-run --verbose" } else { "" } }} 
 
 list-backups: safety-checks
     # Lista todo os backups.
